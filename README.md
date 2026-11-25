@@ -64,7 +64,7 @@ ZWM/
 │   ├── zwm_predictor.py  #   ZWMPredictor — factual + hypothetical inference API
 │   ├── model.py          #   core model definition
 │   ├── inv/              #   batched-inference scripts (e.g. factual prediction)
-│   ├── eval/             #   benchmark eval suite (e.g. eval/flow/ for TAP-Vid)
+│   ├── eval/             #   ZWM-Bench: flow/, depth/, segments/, intuitive_physics/
 │   ├── data/             #   dataset + patch-sequence loaders
 │   ├── utils/            #   model wrapper, sequence construction, viz helpers
 │   └── config.py         #   ZWM_170MConfig, ZWM_1BConfig
@@ -72,7 +72,7 @@ ZWM/
 ├── demos/                # Public-facing demos (Gradio, inference, smoke test)
 ├── assets/               # README figures
 ├── data/demo_videos/     # Bundled CC-BY clips for the inference demo
-├── data/evals/           # Bundled iteration plans for benchmark evals
+├── data/evals/           # Bundled iteration plans for ZWM-Bench
 ├── out/                  # Model checkpoints (downloaded or trained)
 ├── viz/                  # Inference and eval visualization outputs
 ├── requirements.txt      # Pinned dependencies
@@ -206,9 +206,22 @@ bash demos/run_training_smoketest.sh
 
 This runs 301 iterations of the 170M config on the bundled clips in [data/demo_videos/](data/demo_videos/) at `--per_device_batch_size 8`, logs loss every 10 iterations, and saves checkpoints at iters 100, 200, 300 to `out/zwm_smoketest/`. Expected run time: ~10–15 minutes on a single NVIDIA A40. This is a smoke test, not a usable training run.
 
-## Evaluation
+## Evaluation (ZWM-Bench)
 
-The [zwm/eval/](zwm/eval/) package holds the benchmark suite. Each task lives under its own subpackage with the Python entrypoint, a shell wrapper in [scripts/eval/](scripts/eval/), and a bundled iteration plan under [data/evals/](data/evals/).
+ZWM-Bench is an informal name for the set of evaluations in the paper, used here for convenient reference. It covers four visual-cognitive tasks that humans develop early in life, from lower-level (motion, depth) to higher-level (objects, intuitive physics).
+
+The only new data we collected is for the intuitive physics task. The other three tasks reuse existing benchmarks, repackaged here in a common format; credit for that data belongs to its original authors.
+
+| Task | Built on | Size | Metric | Data |
+|---|---|---|---|---|
+| **Optical flow** | [TAP-Vid-DAVIS](https://arxiv.org/abs/2211.03726) (Doersch et al.) | 30 videos, 38,881 query points | TAP-Vid AD / Pct / AJ / OA / OF1 | [`awwkl/zwm-tapvid-davis-eval`](https://huggingface.co/datasets/awwkl/zwm-tapvid-davis-eval) |
+| **Relative depth** | [UniQA-3D](https://arxiv.org/abs/2410.10799) relative depth, KITTI stereo (Zuo et al.) | 164 stereo pairs (upright + flipped), 328 points | Two-choice accuracy: which point is closer | [`awwkl/zwm-stereo-depth-eval`](https://huggingface.co/datasets/awwkl/zwm-stereo-depth-eval) |
+| **Object segmentation** | [SpelkeBench](https://arxiv.org/abs/2507.16038) (Venkatesh et al.) | 547 images, 2,504 objects | AP / AR / IoU | [`awwkl/zwm-spelke-bench`](https://huggingface.co/datasets/awwkl/zwm-spelke-bench) |
+| **Intuitive physics** | New data collected for this work | 100 hand–object pairs (5 categories × 20) | Accuracy: prediction closer to the target than to the context frame (MSE, LPIPS) | [`awwkl/zwm-intuitive-physics`](https://huggingface.co/datasets/awwkl/zwm-intuitive-physics) |
+
+If you report results on a ZWM-Bench task built on an existing benchmark, please also cite that benchmark.
+
+The [zwm/eval/](zwm/eval/) package holds the code. Each task lives under its own subpackage with the Python entrypoint, a shell wrapper in [scripts/eval/](scripts/eval/), and a bundled iteration plan under [data/evals/](data/evals/). Step-by-step instructions for optical flow are below; for the other tasks, the download, eval and grade commands are in each dataset card (linked in the table).
 
 ### Optical Flow: TAP-Vid DAVIS — counterfactual point tracking
 
